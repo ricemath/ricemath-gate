@@ -1,5 +1,5 @@
 # Gate image: public tools only, no ricemath source. Every non-apt version comes from versions.env.
-FROM ubuntu:26.04
+FROM ubuntu:26.04 AS base
 ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
@@ -27,6 +27,8 @@ RUN . /opt/versions.env && set -eu \
     && /opt/cargo/bin/rustup component add clippy rustfmt \
     && /opt/cargo/bin/rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown aarch64-unknown-linux-gnu x86_64-pc-windows-gnu \
     && /opt/cargo/bin/rustup toolchain install "$RUST_MIN_VERSION" --profile minimal \
+    && for alias in "stable:$RUST_VERSION" "1.85:$RUST_MIN_VERSION"; do \
+         ln -s "/opt/rustup/toolchains/${alias#*:}-x86_64-unknown-linux-gnu" "/opt/rustup/toolchains/${alias%%:*}-x86_64-unknown-linux-gnu"; done \
     && chmod -R a+rX /opt/rustup /opt/cargo
 
 # Kotlin compiler: checked by SHA-256; the lib folder stays beside bin (gates look for kotlin-stdlib.jar there).
@@ -51,14 +53,15 @@ RUN . /opt/versions.env && set -eu \
     && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" | tar -C /opt/node --strip-components=1 -xJ \
     && /opt/node/bin/npm install --no-audit --no-fund --prefix /opt/js-tools \
        "typescript@${TYPESCRIPT_VERSION}" "eslint@${ESLINT_VERSION}" "typescript-eslint@${TYPESCRIPT_ESLINT_VERSION}" \
-       "prettier@${PRETTIER_VERSION}" "@types/node@${TYPES_NODE_VERSION}"
+       "prettier@${PRETTIER_VERSION}" "@types/node@${TYPES_NODE_VERSION}" "pyright@${PYRIGHT_VERSION}"
 
 # Python tools in one virtual environment.
 RUN . /opt/versions.env && set -eu \
     && python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir "ruff==${RUFF_VERSION}" "maturin==${MATURIN_VERSION}" \
        "PyYAML==${PYYAML_VERSION}" "pytest==${PYTEST_VERSION}" "pygments==${PYGMENTS_VERSION}" \
-       "mpmath==${MPMATH_VERSION}" "numpy==${NUMPY_VERSION}" "miss_hit==${MISS_HIT_VERSION}"
+       "mpmath==${MPMATH_VERSION}" "numpy==${NUMPY_VERSION}" "miss_hit==${MISS_HIT_VERSION}" \
+       "setuptools==${SETUPTOOLS_VERSION}" "wheel==${WHEEL_VERSION}" "mypy==${MYPY_VERSION}"
 
 # Perl modules under /opt/perl5.
 RUN . /opt/versions.env && set -eu \
@@ -84,6 +87,19 @@ RUN . /opt/versions.env && set -eu \
     && printf '%s  %s\n' "${BLOOD_SHA256}" /tmp/blood.tar.gz | sha256sum -c - \
     && mkdir -p /opt/blood && tar -xzf /tmp/blood.tar.gz -C /opt/blood && rm /tmp/blood.tar.gz \
     && chmod -R a+rX /opt/blood && ln -s /opt/blood/blood /usr/local/bin/blood
+
+# gnatcheck: built from source in its own stage, so the build files are not in the image.
+FROM base AS gnatcheck-build
+COPY build-gnatcheck.sh patch_libadalang.py /build/
+RUN . /opt/versions.env && /opt/venv/bin/pip install --no-cache-dir "uv==${UV_VERSION}" && bash /build/build-gnatcheck.sh
+
+FROM base
+COPY --from=gnatcheck-build /opt/gnatcheck /opt/gnatcheck
+COPY gnatcheck-wrapper.sh /usr/local/bin/gnatcheck
+COPY wine-wrapper.sh /usr/local/bin/wine
+RUN chmod 755 /usr/local/bin/gnatcheck /usr/local/bin/wine && mkdir -p /opt/gnatcheck/gnat-shim && chmod 1777 /opt/gnatcheck/gnat-shim
+# A GitHub job runs as root in a checkout that another user owns; tests with their own HOME must still read it.
+RUN git config --system --add safe.directory '*'
 
 # No first-use downloads: the gates run offline.
 ENV DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 BLOOD_TOOLCHAIN_AUTO=0

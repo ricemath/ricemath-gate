@@ -26,6 +26,9 @@ check mkoctfile --version
 check cobc --version
 check gprbuild --version
 check gnatprove --version
+check gnatcheck --version
+check pyright --version
+check mypy --version
 check gnatformat --version
 check alr --version
 check fpm --version
@@ -51,6 +54,9 @@ check wine --version
 check qemu-aarch64 --version
 check aarch64-linux-gnu-gcc --version
 check x86_64-w64-mingw32-gcc --version
+for m in setuptools wheel pytest yaml; do
+  python3 -c "import $m" >/dev/null 2>&1 || missing="$missing python-$m"
+done
 # PHP needs the FFI extension, version 8.2 or later.
 if ! php -r 'exit(extension_loaded("ffi") && version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' >/dev/null 2>&1; then
   missing="$missing php-ffi"
