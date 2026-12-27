@@ -82,7 +82,7 @@ RUN . /opt/versions.env && set -eu \
 RUN . /opt/versions.env && set -eu \
     && curl -fsSL -o /tmp/blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/blood-${BLOOD_VERSION}-linux-x86_64.tar.gz" \
     && printf '%s  %s\n' "${BLOOD_SHA256}" /tmp/blood.tar.gz | sha256sum -c - \
-    && mkdir -p /opt/blood && tar -xzf /tmp/blood.tar.gz -C /opt/blood --strip-components=1 && rm /tmp/blood.tar.gz \
+    && mkdir -p /opt/blood && tar -xzf /tmp/blood.tar.gz -C /opt/blood && rm /tmp/blood.tar.gz \
     && chmod -R a+rX /opt/blood && ln -s /opt/blood/blood /usr/local/bin/blood
 
 # No first-use downloads: the gates run offline.
