@@ -18,6 +18,7 @@ check javac -version
 check kotlinc -version
 check swift --version
 check php --version
+check blood --version
 check dotnet --version
 check R --version
 check octave --version

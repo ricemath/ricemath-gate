@@ -14,6 +14,9 @@ and only then pushes `ghcr.io/ricemath/ricemath-gate:<commit hash>`. The digest 
 Kotlin (`kotlinc`, from the JetBrains release named in `versions.env`), Swift (`swift`, from apt `swiftlang`)
 and PHP (`php`, from apt `php-cli`, with the FFI extension) are in the image too.
 
+The Blood compiler (`blood`, from its GitHub release named in `versions.env`) is in the image. Blood is pre-alpha: raise its
+version only together with the library that uses it.
+
 ## Build fixes
 
 - Perl packages come from the MetaCPAN mirror (`https://cpan.metacpan.org`, `--mirror-only`): www.cpan.org gave 404 for PPI-1.297.tar.gz, which Perl::Critic needs.
