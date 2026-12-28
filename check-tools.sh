@@ -57,6 +57,9 @@ check x86_64-w64-mingw32-gcc --version
 for m in setuptools wheel pytest yaml; do
   python3 -c "import $m" >/dev/null 2>&1 || missing="$missing python-$m"
 done
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || missing="$missing R-testthat"
+python3 -m venv --system-site-packages /tmp/venv-check && /tmp/venv-check/bin/python -c 'import pytest, setuptools, wheel' >/dev/null 2>&1 || missing="$missing python-in-venv"
+rm -rf /tmp/venv-check
 # PHP needs the FFI extension, version 8.2 or later.
 if ! php -r 'exit(extension_loaded("ffi") && version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' >/dev/null 2>&1; then
   missing="$missing php-ffi"

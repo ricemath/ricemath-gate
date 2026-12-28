@@ -101,6 +101,12 @@ RUN chmod 755 /usr/local/bin/gnatcheck /usr/local/bin/wine && mkdir -p /opt/gnat
 # A GitHub job runs as root in a checkout that another user owns; tests with their own HOME must still read it.
 RUN git config --system --add safe.directory '*'
 
+# R test package, ARM and RISC-V cross tools.
+RUN apt-get update && apt-get install -y --no-install-recommends r-cran-testthat qemu-user qemu-user-binfmt gcc-riscv64-linux-gnu libc6-dev-riscv64-cross && rm -rf /var/lib/apt/lists/* \
+    && { command -v qemu-aarch64-static || ln -s /usr/bin/qemu-aarch64 /usr/local/bin/qemu-aarch64-static; }
+# Environments made with --system-site-packages must see the pinned Python packages of /opt/venv.
+RUN /opt/venv/bin/python -c 'import site; print(site.getsitepackages()[0])' > "$(/usr/bin/python3 -c 'import sys; print(f"/usr/local/lib/python{sys.version_info.major}.{sys.version_info.minor}/dist-packages")')/opt-venv.pth"
+
 # No first-use downloads: the gates run offline.
 ENV DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 BLOOD_TOOLCHAIN_AUTO=0
 COPY check-tools.sh /usr/local/bin/check-tools.sh
