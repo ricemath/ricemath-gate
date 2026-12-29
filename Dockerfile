@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc g++ gfortran clang clang-tidy cppcheck gnucobol gnat gprbuild libaunit-dev \
     openjdk-25-jdk maven dotnet-sdk-10.0 r-base-dev octave octave-dev mingw-w64 wine \
     qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross libffi-dev libxml2-utils perl cpanminus \
-    swiftlang php-cli \
+    swiftlang php-cli php-mbstring php-xml \
     && rm -rf /var/lib/apt/lists/*
 
 COPY versions.env /opt/versions.env
@@ -25,7 +25,7 @@ COPY versions.env /opt/versions.env
 RUN . /opt/versions.env && set -eu \
     && curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain "$RUST_VERSION" \
     && /opt/cargo/bin/rustup component add clippy rustfmt \
-    && /opt/cargo/bin/rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown aarch64-unknown-linux-gnu x86_64-pc-windows-gnu \
+    && /opt/cargo/bin/rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown aarch64-unknown-linux-gnu riscv64gc-unknown-linux-gnu x86_64-pc-windows-gnu \
     && /opt/cargo/bin/rustup toolchain install "$RUST_MIN_VERSION" --profile minimal \
     && for alias in "stable:$RUST_VERSION" "1.85:$RUST_MIN_VERSION"; do \
          ln -s "/opt/rustup/toolchains/${alias#*:}-x86_64-unknown-linux-gnu" "/opt/rustup/toolchains/${alias%%:*}-x86_64-unknown-linux-gnu"; done \
@@ -72,7 +72,7 @@ RUN . /opt/versions.env && set -eu \
 # fpm (Fortran package manager) and alr (Alire) with the Ada tools.
 RUN . /opt/versions.env && set -eu \
     && mkdir -p /opt/fpm /opt/alr \
-    && curl -fsSL -o /opt/fpm/fpm "https://github.com/fortran-lang/fpm/releases/download/v${FPM_VERSION}/fpm-${FPM_VERSION}-linux-x86_64-gcc-12" \
+    && curl -fsSL -o /opt/fpm/fpm "https://github.com/fortran-lang/fpm/releases/download/v${FPM_VERSION}/fpm-${FPM_VERSION}-linux-x86_64-gcc-14" \
     && chmod 755 /opt/fpm/fpm \
     && curl -fsSL -o /tmp/alr.zip "https://github.com/alire-project/alire/releases/download/v${ALR_VERSION}/alr-${ALR_VERSION}-bin-x86_64-linux.zip" \
     && unzip -q /tmp/alr.zip -d /opt/alr && rm /tmp/alr.zip \

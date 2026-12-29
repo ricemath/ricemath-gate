@@ -18,6 +18,7 @@ check javac -version
 check kotlinc -version
 check swift --version
 check php --version
+php -m | grep -qx mbstring || missing="$missing php-mbstring"
 check blood --version
 check dotnet --version
 check R --version
