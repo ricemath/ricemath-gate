@@ -26,9 +26,10 @@ export LIBRARY_TYPE=static ADASAT_LIBRARY_TYPE=static ADASAT_BUILD_MODE=prof LIB
   LANGKIT_SUPPORT_BUILD_MODE=prod LIBLKQLLANG_BUILD_MODE=prod LKQL_CHECKER_BUILD_MODE=prod
 (cd src/lkql/lkql && "$W/venv/bin/python" manage.py generate --library-types=static --pass-off="emit railroad diagrams")
 (cd gcdeps && alr -n build --stop-after=pre-build)
-provider=$(find / -name libadalang-project_provider.adb -not -path '/proc/*' 2>/dev/null | head -1)
-[ -n "$provider" ] || { echo "libadalang 24.0.0 source not found" >&2; exit 1; }
-python3 "$HERE/patch_libadalang.py" "$provider"
+# Alire keeps the source two times (cache/releases and cache/builds). The compiler reads cache/builds, so patch each copy.
+mapfile -t providers < <(find / -name libadalang-project_provider.adb -not -path '/proc/*' 2>/dev/null)
+[ "${#providers[@]}" -gt 0 ] || { echo "libadalang 24.0.0 source not found" >&2; exit 1; }
+for provider in "${providers[@]}"; do python3 "$HERE/patch_libadalang.py" "$provider"; done
 (cd gcdeps && alr -n exec -- bash -c "export GPR_PROJECT_PATH=$W/src/lkql/lkql/build:\$GPR_PROJECT_PATH; \
   gprbuild -j$J -p -P $W/src/lkql/lkql_checker/lalcheck.gpr")
 C=$W/src/lkql/lkql_checker
